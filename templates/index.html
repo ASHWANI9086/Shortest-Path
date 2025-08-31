@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graph Shortest Path Visualizer</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- vis.js for graph visualization -->
+    <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            margin: 20px;
+            padding: 30px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+        }
+        
+        .header h1 {
+            font-weight: 700;
+            color: #4a5568;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #718096;
+            font-size: 1.1em;
+        }
+        
+                 .graph-container {
+             background: white;
+             border-radius: 15px;
+             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+             padding: 20px;
+             margin-bottom: 30px;
+             height: 800px;
+             min-height: 800px;
+             position: relative;
+             width: 100%;
+         }
+        
+        .controls-panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 2px solid #e2e8f0;
+            padding: 12px 15px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .results-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            margin-top: 20px;
+        }
+        
+        .result-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .path-step {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            margin: 5px;
+            font-weight: 600;
+            box-shadow: 0 3px 10px rgba(102, 126, 234, 0.3);
+        }
+        
+        .path-arrow {
+            color: #667eea;
+            font-size: 1.2em;
+            margin: 0 10px;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner-border {
+            color: #667eea;
+        }
+        
+        .error-message {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #e53e3e;
+            margin-top: 15px;
+        }
+        
+        .success-message {
+            background: #c6f6d5;
+            color: #2f855a;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #38a169;
+            margin-top: 15px;
+        }
+        
+        .graph-info {
+            background: #e6fffa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-left: 4px solid #38b2ac;
+        }
+        
+                 .node-count, .edge-count {
+             font-weight: 600;
+             color: #2d3748;
+         }
+         
+         /* Responsive design for better graph visibility */
+         @media (min-width: 1200px) {
+             .graph-container {
+                 height: 900px;
+                 min-height: 900px;
+             }
+         }
+         
+         @media (max-width: 768px) {
+             .graph-container {
+                 height: 600px;
+                 min-height: 600px;
+             }
+             
+             .main-container {
+                 margin: 10px;
+                 padding: 20px;
+             }
+         }
+         
+         /* Ensure graph network takes full container space */
+         #graph-network {
+             width: 100% !important;
+             height: 100% !important;
+             border-radius: 10px;
+         }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="main-container">
+            <!-- Header -->
+            <div class="header">
+                <h1><i class="fas fa-project-diagram"></i> Graph Shortest Path Visualizer</h1>
+                <p>Visualize graphs and find shortest paths using Dijkstra's algorithm</p>
+            </div>
+            
+            <!-- Graph Information -->
+            <div class="graph-info">
+                <h5><i class="fas fa-info-circle"></i> Graph Information</h5>
+                <p>This graph contains <span class="node-count" id="nodeCount">0</span> nodes and <span class="edge-count" id="edgeCount">0</span> edges. 
+                Select a start and end node to find the shortest path between them.</p>
+            </div>
+            
+            <!-- Graph Visualization -->
+            <div class="graph-container">
+                <div id="graph-network"></div>
+            </div>
+            
+            <!-- Controls Panel -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="controls-panel">
+                        <h5><i class="fas fa-cogs"></i> Find Shortest Path</h5>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label for="startNode" class="form-label">Start Node</label>
+                                <select class="form-select" id="startNode">
+                                    <option value="">Select start node...</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="endNode" class="form-label">End Node</label>
+                                <select class="form-select" id="endNode">
+                                    <option value="">Select end node...</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-3">
+                            <button class="btn btn-primary w-100" onclick="findShortestPath()">
+                                <i class="fas fa-search"></i> Find Shortest Path
+                            </button>
+                        </div>
+                        
+                        <div class="loading" id="loading">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Finding shortest path...</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="results-panel">
+                        <h5><i class="fas fa-chart-line"></i> Results</h5>
+                        <div id="results">
+                            <p class="text-muted">Select nodes and click "Find Shortest Path" to see results here.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Global variables
+        let network = null;
+        let graphData = null;
+        let availableNodes = [];
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            loadGraph();
+            loadNodes();
+        });
+        
+        // Load graph data and create visualization
+        async function loadGraph() {
+            try {
+                const response = await fetch('/api/graph');
+                graphData = await response.json();
+                
+                // Update graph info
+                document.getElementById('nodeCount').textContent = graphData.nodes.length;
+                document.getElementById('edgeCount').textContent = graphData.edges.length;
+                
+                // Create network visualization
+                createNetwork();
+            } catch (error) {
+                console.error('Error loading graph:', error);
+            }
+        }
+        
+        // Load available nodes for dropdowns
+        async function loadNodes() {
+            try {
+                const response = await fetch('/api/nodes');
+                const data = await response.json();
+                availableNodes = data.nodes;
+                
+                // Populate dropdowns
+                const startSelect = document.getElementById('startNode');
+                const endSelect = document.getElementById('endNode');
+                
+                startSelect.innerHTML = '<option value="">Select start node...</option>';
+                endSelect.innerHTML = '<option value="">Select end node...</option>';
+                
+                availableNodes.forEach(node => {
+                    startSelect.innerHTML += `<option value="${node}">${node}</option>`;
+                    endSelect.innerHTML += `<option value="${node}">${node}</option>`;
+                });
+            } catch (error) {
+                console.error('Error loading nodes:', error);
+            }
+        }
+        
+                 // Create network visualization
+         function createNetwork() {
+             const container = document.getElementById('graph-network');
+             
+             // Create nodes
+             const nodes = new vis.DataSet(graphData.nodes.map(node => ({
+                 id: node.id,
+                 label: node.label,
+                 color: {
+                     background: '#667eea',
+                     border: '#4a5568',
+                     highlight: {
+                         background: '#764ba2',
+                         border: '#2d3748'
+                     }
+                 },
+                 font: {
+                     color: 'white',
+                     size: 18,
+                     face: 'Arial',
+                     bold: true
+                 },
+                 shape: 'circle',
+                 size: 40,
+                 borderWidth: 3,
+                 shadow: {
+                     enabled: true,
+                     color: 'rgba(0,0,0,0.3)',
+                     size: 10,
+                     x: 5,
+                     y: 5
+                 }
+             })));
+             
+             // Create edges
+             const edges = new vis.DataSet(graphData.edges.map(edge => ({
+                 from: edge.from,
+                 to: edge.to,
+                 label: edge.weight.toString(),
+                 color: {
+                     color: '#4a5568',
+                     highlight: '#2d3748',
+                     opacity: 0.8
+                 },
+                 font: {
+                     size: 14,
+                     face: 'Arial',
+                     bold: true,
+                     color: '#2d3748',
+                     strokeWidth: 2,
+                     strokeColor: '#ffffff'
+                 },
+                 arrows: {
+                     to: {
+                         enabled: true,
+                         scaleFactor: 1.2
+                     }
+                 },
+                 width: 4,
+                 shadow: {
+                     enabled: true,
+                     color: 'rgba(0,0,0,0.2)',
+                     size: 5,
+                     x: 2,
+                     y: 2
+                 }
+             })));
+             
+             // Network options for stable layout
+             const options = {
+                 nodes: {
+                     borderWidth: 3,
+                     shadow: true,
+                     scaling: {
+                         min: 30,
+                         max: 50
+                     }
+                 },
+                 edges: {
+                     shadow: true,
+                     smooth: {
+                         type: 'continuous',
+                         forceDirection: 'none'
+                     },
+                     selectionWidth: 6
+                 },
+                 physics: {
+                     enabled: true,
+                     stabilization: {
+                         enabled: true,
+                         iterations: 1000,
+                         updateInterval: 100
+                     },
+                     barnesHut: {
+                         gravitationalConstant: -2000,
+                         centralGravity: 0.3,
+                         springLength: 150,
+                         springConstant: 0.04,
+                         damping: 0.09,
+                         avoidOverlap: 0.5
+                     },
+                     minVelocity: 0.75,
+                     maxVelocity: 30
+                 },
+                 interaction: {
+                     navigationButtons: true,
+                     keyboard: true,
+                     hover: true,
+                     tooltipDelay: 200,
+                     zoomView: true,
+                     dragView: true
+                 },
+                 layout: {
+                     improvedLayout: true,
+                     hierarchical: {
+                         enabled: false
+                     }
+                 }
+             };
+             
+             // Create network
+             network = new vis.Network(container, { nodes, edges }, options);
+             
+             // Stabilize the network
+             network.stabilize(1000);
+         }
+        
+        // Find shortest path
+        async function findShortestPath() {
+            const startNode = document.getElementById('startNode').value;
+            const endNode = document.getElementById('endNode').value;
+            
+            if (!startNode || !endNode) {
+                showError('Please select both start and end nodes.');
+                return;
+            }
+            
+            if (startNode === endNode) {
+                showError('Start and end nodes must be different.');
+                return;
+            }
+            
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            clearResults();
+            
+            try {
+                const response = await fetch('/api/shortest-path', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        start: startNode,
+                        end: endNode
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResults(data);
+                    highlightPath(data.path_edges);
+                } else {
+                    showError(data.error);
+                }
+            } catch (error) {
+                showError('An error occurred while finding the shortest path.');
+                console.error('Error:', error);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+        
+        // Show results
+        function showResults(data) {
+            const resultsDiv = document.getElementById('results');
+            
+            resultsDiv.innerHTML = `
+                <div class="result-item">
+                    <h6><i class="fas fa-route"></i> Shortest Path Found!</h6>
+                    <p><strong>Distance:</strong> ${data.distance}</p>
+                    <p><strong>Path:</strong></p>
+                    <div class="path-display">
+                        ${data.path.map((node, index) => 
+                            `<span class="path-step">${node}</span>${index < data.path.length - 1 ? '<i class="fas fa-arrow-right path-arrow"></i>' : ''}`
+                        ).join('')}
+                    </div>
+                </div>
+                
+                <div class="result-item">
+                    <h6><i class="fas fa-list"></i> Step-by-step Breakdown</h6>
+                    ${data.path_edges.map(edge => 
+                        `<p><i class="fas fa-arrow-right text-primary"></i> ${edge.from} → ${edge.to} (distance: ${edge.weight})</p>`
+                    ).join('')}
+                </div>
+                
+                <div class="result-item">
+                    <h6><i class="fas fa-map-marker-alt"></i> All Distances from Start</h6>
+                    <div class="row">
+                        ${Object.entries(data.all_distances).map(([node, distance]) => 
+                            `<div class="col-md-3 mb-2">
+                                <span class="badge bg-primary">${node}: ${distance}</span>
+                            </div>`
+                        ).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        
+                 // Highlight path on graph
+         function highlightPath(pathEdges) {
+             if (!network) return;
+             
+             // Reset all edges to default
+             const edges = network.body.data.edges;
+             edges.forEach(edge => {
+                 edge.color = {
+                     color: '#4a5568',
+                     highlight: '#2d3748',
+                     opacity: 0.8
+                 };
+                 edge.width = 4;
+                 edge.font = {
+                     size: 14,
+                     face: 'Arial',
+                     bold: true,
+                     color: '#2d3748',
+                     strokeWidth: 2,
+                     strokeColor: '#ffffff'
+                 };
+             });
+             
+             // Highlight path edges
+             pathEdges.forEach(pathEdge => {
+                 const edge = edges.get().find(e => 
+                     (e.from === pathEdge.from && e.to === pathEdge.to)
+                 );
+                 if (edge) {
+                     edge.color = {
+                         color: '#e53e3e',
+                         highlight: '#c53030',
+                         opacity: 1.0
+                     };
+                     edge.width = 8;
+                     edge.font = {
+                         size: 16,
+                         face: 'Arial',
+                         bold: true,
+                         color: '#e53e3e',
+                         strokeWidth: 3,
+                         strokeColor: '#ffffff'
+                     };
+                 }
+             });
+             
+             // Update network
+             network.body.data.edges.update(edges.get());
+         }
+        
+        // Show error message
+        function showError(message) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `
+                <div class="error-message">
+                    <i class="fas fa-exclamation-triangle"></i> ${message}
+                </div>
+            `;
+        }
+        
+        // Clear results
+        function clearResults() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p class="text-muted">Finding shortest path...</p>';
+        }
+    </script>
+</body>
+</html>
